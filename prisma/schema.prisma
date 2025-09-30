@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户资料表
+model Profile {
+  id           String   @id @default(cuid())
+  userId       String   @unique @map("user_id")
+  displayName  String?  @map("display_name") @db.VarChar(100)
+  password     String   @map("password")
+  avatarUrl    String?  @map("avatar_url")
+  role         String   @default("user") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // 关联关系
+  fragments         Fragment[]
+  createdInvitations Invitation[] @relation("CreatedInvitations")
+  usedInvitations   Invitation[] @relation("UsedInvitations")
+  outlineGenerations OutlineGeneration[]
+
+  @@map("profiles")
+}
+
+// 笔记片段表
+model Fragment {
+  id        String      @id @default(cuid())
+  userId    String      @map("user_id")
+  type      FragmentType @default(text)
+  content   String
+  title     String?     @db.VarChar(200)
+  audioUrl  String?     @map("audio_url")
+  tags      String[]    @default([])
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  // 关联关系
+  profile Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt(sort: Desc)])
+  @@index([type])
+  @@map("fragments")
+}
+
+// 邀请码表
+model Invitation {
+  id        String    @id @default(cuid())
+  createdBy String    @map("created_by")
+  email     String    @db.VarChar(255)
+  code      String    @unique @db.VarChar(255)
+  role      String    @default("user") @db.VarChar(50)
+  used      Boolean   @default(false)
+  usedAt    DateTime? @map("used_at")
+  usedBy    String?   @map("used_by")
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  // 关联关系
+  creator Profile  @relation("CreatedInvitations", fields: [createdBy], references: [userId], onDelete: Cascade)
+  user    Profile? @relation("UsedInvitations", fields: [usedBy], references: [userId])
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+// 提示词模板表
+model PromptTemplate {
+  id            String   @id @default(cuid())
+  name          String   @db.VarChar(100)
+  category      String   @db.VarChar(50)
+  promptContent String   @map("prompt_content")
+  style         String?  @db.VarChar(50)
+  granularity   String?  @db.VarChar(50)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // 关联关系
+  outlineGenerations OutlineGeneration[]
+
+  @@map("prompt_templates")
+}
+
+// AI模型配置表
+model AiModel {
+  id           String   @id @default(cuid())
+  name         String   @db.VarChar(100)
+  description  String   @default("") @db.VarChar(500)
+  provider     String   @db.VarChar(50)
+  modelName    String   @map("model_name") @db.VarChar(100)
+  apiEndpoint  String   @map("api_endpoint")
+  apiKey       String   @default("") @map("api_key")
+  configParams Json     @map("config_params")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // 关联关系
+  outlineGenerations OutlineGeneration[]
+
+  @@map("ai_models")
+}
+
+// 大纲生成记录表
+model OutlineGeneration {
+  id               String   @id @default(cuid())
+  userId           String   @map("user_id")
+  promptTemplateId String   @map("prompt_template_id")
+  aiModelId        String   @map("ai_model_id")
+  inputFragments   Json     @map("input_fragments")
+  generatedOutline String   @map("generated_outline")
+  style            String?  @db.VarChar(50)
+  granularity      String?  @db.VarChar(50)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  // 关联关系
+  profile        Profile        @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  promptTemplate PromptTemplate @relation(fields: [promptTemplateId], references: [id])
+  aiModel        AiModel        @relation(fields: [aiModelId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt(sort: Desc)])
+  @@map("outline_generations")
+}
+
+// 枚举类型
+enum FragmentType {
+  text
+  audio
+  imported_doc
+}

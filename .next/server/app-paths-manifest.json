@@ -1,0 +1,12 @@
+{
+  "/login/page": "app/login/page.js",
+  "/invite/page": "app/invite/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/api/ai-models/route": "app/api/ai-models/route.js",
+  "/api/auth/me/route": "app/api/auth/me/route.js",
+  "/api/fragments/route": "app/api/fragments/route.js",
+  "/api/fragments/[id]/route": "app/api/fragments/[id]/route.js",
+  "/api/prompt-templates/route": "app/api/prompt-templates/route.js",
+  "/workshop/page": "app/workshop/page.js"
+}
